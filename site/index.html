@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Austria transit isochrones</title>
+  <meta name="claude:search" content="Interactive map of how far public transport takes you in Austria. Pick a start station or click the map, set day, departure time, maximum duration and changes, and the reachable area is coloured by travel time. A travel-time or isochrone map in the style of isochrone.ch, with a control panel beside a map of the rail network.">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Semi+Condensed:wght@600;700&amp;display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="map-area">
+    <div id="map" data-i18n-aria-label="mapLabel" aria-label="Transit isochrone map"></div>
+
+    <header id="top-bar" class="card" data-i18n-aria-label="controlsLabel" aria-label="Isochrone controls">
+      <button id="about-button" class="icon-button header-about" type="button" data-i18n-aria-label="about" data-i18n-title="about" aria-label="About" title="About">i</button>
+      <div class="title-block">
+        <h1 data-i18n="title">Austria by public transport</h1>
+      </div>
+
+      <div class="field origin-field">
+        <label for="from" data-i18n="from">From</label>
+        <div class="search-wrap">
+          <input id="from" type="text" autocomplete="off" data-i18n-placeholder="searchStations" placeholder="Search stations"
+                 role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false">
+          <button id="locate-button" class="locate-button" type="button" data-i18n-aria-label="locateMe" data-i18n-title="locateMe" aria-label="Locate me" title="Locate me">◎</button>
+        </div>
+        <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+      </div>
+
+      <div id="time-controls" class="time-controls">
+        <div class="field-row three-fields">
+          <div class="field date-field">
+            <label for="date" data-i18n="date">Date</label>
+            <input id="date" type="date">
+          </div>
+          <div class="field depart-field">
+            <label for="depart" data-i18n="departAt">Depart at</label>
+            <input id="depart" type="time" value="08:00" step="60">
+          </div>
+          <div class="field window-field">
+            <label for="window" data-i18n="within">Within</label>
+            <input id="window" type="number" min="0" max="240" step="15" value="60">
+          </div>
+        </div>
+        <fieldset class="field segmented-field optimize-field">
+          <legend data-i18n="optimize">Optimize</legend>
+          <div class="segmented optimize-options">
+            <label><input type="radio" name="optimize" value="duration" checked><span data-i18n="duration">Duration</span></label>
+            <label><input type="radio" name="optimize" value="arrival"><span data-i18n="arrival">Arrival</span></label>
+          </div>
+        </fieldset>
+      </div>
+
+      <button id="panel-toggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="settings-drawer"><span data-i18n="options">Options</span><i id="filters-dot" class="filter-dot" hidden></i></button>
+    </header>
+
+    <aside id="settings-drawer" class="card" data-i18n-aria-label="controlsLabel" aria-label="Isochrone controls" hidden>
+      <div class="drawer-heading">
+        <h2 data-i18n="options">Options</h2>
+        <button id="drawer-close" class="icon-button" type="button" data-i18n-aria-label="close" aria-label="Close">×</button>
+      </div>
+      <section id="time-section" class="drawer-section time-section">
+        <h2>Time</h2>
+      </section>
+      <section class="drawer-section">
+        <h2 data-i18n="filters">Filters</h2>
+        <div id="filters-panel" class="drawer-panel">
+          <div class="field">
+            <div class="label-line">
+              <label for="max-transfers" data-i18n="maxTransfers">Max transfers</label>
+              <output id="transfers-value" for="max-transfers" data-i18n="any">Any</output>
+            </div>
+            <input id="max-transfers" type="range" min="0" max="6" step="1" value="6">
+            <div class="range-labels"><span>0</span><span data-i18n="any">Any</span></div>
+          </div>
+          <fieldset class="field mode-options">
+            <legend data-i18n="modes">Transport modes</legend>
+            <div id="mode-buttons" class="mode-buttons">
+              <button type="button" class="mode-toggle" data-mode="0" aria-pressed="true" data-i18n-aria-label="modeTram" data-i18n-title="modeTram" aria-label="Tram" title="Tram">🚊</button>
+              <button type="button" class="mode-toggle" data-mode="1" aria-pressed="true" data-i18n-aria-label="modeSubway" data-i18n-title="modeSubway" aria-label="Subway" title="Subway">Ⓜ</button>
+              <button type="button" class="mode-toggle" data-mode="2" aria-pressed="true" data-i18n-aria-label="modeRail" data-i18n-title="modeRail" aria-label="Rail" title="Rail">🚆</button>
+              <button type="button" class="mode-toggle" data-mode="3" aria-pressed="true" data-i18n-aria-label="modeBus" data-i18n-title="modeBus" aria-label="Bus" title="Bus">🚌</button>
+              <button type="button" class="mode-toggle" data-mode="4" aria-pressed="true" data-i18n-aria-label="modeFerry" data-i18n-title="modeFerry" aria-label="Ferry" title="Ferry">⛴</button>
+              <button type="button" class="mode-toggle" data-mode="6" aria-pressed="true" data-i18n-aria-label="modeFunicular" data-i18n-title="modeFunicular" aria-label="Cable car / funicular" title="Cable car / funicular">🚡</button>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+      <section class="drawer-section">
+        <h2 data-i18n="map">Map</h2>
+        <div id="map-panel" class="drawer-panel">
+          <div class="field">
+            <div class="label-line">
+              <label for="resolution" data-i18n="resolution">Resolution</label>
+              <output id="resolution-value" for="resolution">750 m</output>
+            </div>
+            <input id="resolution" type="range" min="0" max="5" step="1" value="2" disabled>
+            <label class="switch-row"><input id="resolution-auto" type="checkbox" checked><span data-i18n="auto">Auto</span></label>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="colour" data-i18n="colours">Colours</label>
+              <select id="colour">
+                <option value="duration" selected data-i18n="duration">Duration</option>
+                <option value="rides" data-i18n="transfers">Transfers</option>
+              </select>
+            </div>
+            <fieldset class="field compact-fieldset">
+              <legend data-i18n="viz">Viz</legend>
+              <div class="segmented small-segmented">
+                <label><input type="radio" name="viz" value="squares" checked><span data-i18n="squares">Squares</span></label>
+                <label><input type="radio" name="viz" value="dots"><span data-i18n="dots">Dots</span></label>
+              </div>
+            </fieldset>
+          </div>
+          <fieldset class="field compact-fieldset">
+            <legend data-i18n="background">Background</legend>
+            <div class="segmented background-options">
+              <label><input type="radio" name="bg" value="plain" checked><span data-i18n="plain">Plain</span></label>
+              <label><input type="radio" name="bg" value="map" disabled><span data-i18n="map">Map</span></label>
+              <label><input type="radio" name="bg" value="grey" disabled><span data-i18n="grey">Grey</span></label>
+              <label><input type="radio" name="bg" value="aerial" disabled><span data-i18n="aerial">Aerial</span></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+      <section class="drawer-section">
+        <h2 data-i18n="diff">Diff</h2>
+        <div id="diff-panel" class="drawer-panel">
+          <p class="hint diff-hint" data-i18n="diffExplanation">Compare travel times on the active date with another date.</p>
+          <label class="switch-row"><input id="diff-enabled" type="checkbox"><span data-i18n="enableDiff">Enable comparison</span></label>
+          <div class="field">
+            <span class="field-label" data-i18n="activeDate">Active date</span>
+            <output id="diff-active-date">—</output>
+          </div>
+          <div class="field">
+            <label for="compare-date" data-i18n="compareTo">Compare to</label>
+            <input id="compare-date" type="date">
+          </div>
+        </div>
+      </section>
+      <div class="header-switches drawer-switches">
+        <label><span data-i18n="language">Language</span>
+          <select id="language">
+            <option value="en">EN</option>
+            <option value="de">DE</option>
+          </select>
+        </label>
+        <label><span data-i18n="theme">Theme</span>
+          <select id="theme">
+            <option value="system" data-i18n="themeSystem">System</option>
+            <option value="light" data-i18n="themeLight">Light</option>
+            <option value="dark" data-i18n="themeDark">Dark</option>
+          </select>
+        </label>
+      </div>
+    </aside>
+
+    <section id="time-dock" class="card" data-i18n-aria-label="departureTimeline" aria-label="Departure timeline">
+      <div class="field timeline-field">
+        <p id="timeline-text" class="timeline-text">at 08:00, depart within 60 min</p>
+        <div id="time-track" class="time-track" data-i18n-aria-label="departureTimeline" aria-label="Departure timeline">
+          <div id="time-ticks" class="time-ticks" aria-hidden="true"></div>
+          <div id="time-band" class="time-band">
+            <div id="time-band-left" class="band-handle band-left" role="slider" tabindex="0" data-i18n-aria-label="departureHandle" aria-label="Departure time"></div>
+            <div id="time-band-right" class="band-handle band-right" role="slider" tabindex="0" data-i18n-aria-label="windowHandle" aria-label="Departure window"></div>
+          </div>
+        </div>
+        <div id="time-labels" class="time-labels" aria-hidden="true"></div>
+      </div>
+      <div class="duration-column">
+        <div class="field duration-field">
+          <div class="label-line">
+            <label for="max-duration" data-i18n="maxDuration">Max duration</label>
+            <output id="duration-value" for="max-duration">2 h</output>
+          </div>
+          <input id="max-duration" type="range" min="30" max="360" step="15" value="120">
+          <div class="range-labels"><span data-i18n="thirtyMin">30 min</span><span data-i18n="sixHours">6 h</span></div>
+        </div>
+        <div id="status" class="status" role="status" aria-live="polite" data-i18n="loading">Loading timetable…</div>
+      </div>
+    </section>
+
+    <div id="map-hint" class="map-hint" data-i18n="mapHint">Drag the pin to change the start · click the map to see the connection</div>
+
+    <section id="connection-card" class="card connection-card" data-i18n-aria-label="connection" aria-label="Connection" hidden>
+      <div class="connection-heading">
+        <div><span id="connection-state" class="connection-state" data-i18n="preview" hidden>Preview</span><h2 id="connection-title" data-i18n="findingConnection">Finding connection…</h2></div>
+        <button id="connection-close" class="icon-button" type="button" data-i18n-aria-label="closeConnection" aria-label="Close connection">×</button>
+      </div>
+      <div id="connection-body"></div>
+    </section>
+
+    <aside id="legend" class="card legend" data-i18n-aria-label="mapLegend" aria-label="Map legend">
+      <div id="duration-legend">
+        <div id="duration-steps" class="legend-steps"></div>
+        <div id="duration-scale" class="legend-scale"></div>
+      </div>
+      <div id="rides-legend" class="rides-legend" hidden>
+        <span><i class="ride-walk"></i><b data-i18n="walkingOnly">Walking only</b></span>
+        <span><i class="ride-one"></i><b data-i18n="oneVehicle">1 vehicle</b></span>
+        <span><i class="ride-two"></i><b data-i18n="twoVehicles">2 vehicles</b></span>
+        <span><i class="ride-three"></i><b data-i18n="threeVehicles">3 vehicles</b></span>
+        <span><i class="ride-four"></i><b data-i18n="fourVehicles">4 vehicles</b></span>
+        <span><i class="ride-five"></i><b data-i18n="fiveVehicles">5+ vehicles</b></span>
+      </div>
+      <div id="diff-legend" hidden>
+        <div id="diff-steps" class="legend-steps diff-steps"></div>
+        <div class="legend-scale"><span data-i18n="diffMinus60">−60 min</span><span data-i18n="diffMinus30">−30 min</span><span>0</span><span data-i18n="diffPlus30">+30 min</span><span data-i18n="diffPlus60">+60 min</span></div>
+        <div class="diff-only-legend"><span><i class="diff-active-only"></i><b data-i18n="activeOnly">Active date only</b></span><span><i class="diff-compare-only"></i><b data-i18n="compareOnly">Compare date only</b></span></div>
+      </div>
+    </aside>
+
+    <div id="loading" class="card loading">
+      <progress id="loading-progress" value="0" max="1"></progress>
+      <span id="loading-text" data-i18n="loading">Loading timetable…</span>
+    </div>
+    <div id="cell-tooltip" class="cell-tooltip" hidden></div>
+
+    <div id="map-credits" class="map-credits">
+      <span data-i18n="dataCredit">Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at</span><span id="tile-credit" hidden> · <span data-i18n="basemapCredit">Basemap:</span> <a href="https://basemap.at" rel="noopener">basemap.at</a></span>
+    </div>
+  </main>
+
+  <dialog id="intro-dialog" class="intro-dialog">
+    <div class="intro-heading"><div><h2 data-i18n="introTitle">Explore Austria by public transport</h2><p class="subtitle" data-i18n="subtitle">How far you get from one place, by train, tram and bus</p></div><button id="intro-x" class="icon-button" type="button" data-i18n-aria-label="close" aria-label="Close">×</button></div>
+    <ol class="intro-steps">
+      <li><strong data-i18n="introStartTitle">Choose a start</strong><p data-i18n="introStart">Search for a station, use your location, or drag the pin.</p></li>
+      <li><strong data-i18n="introTimeTitle">Set a time</strong><p data-i18n="introTime">Choose a date, departure time and travel options.</p></li>
+      <li><strong data-i18n="introExploreTitle">Explore</strong><p data-i18n="introExplore">Hover over the map to preview a connection and click to pin it.</p></li>
+    </ol>
+    <div class="intro-credits">
+      <p id="timetable-dates" data-i18n="timetableLoading">Timetable loading…</p>
+      <p data-i18n="dataCredit">Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at</p>
+      <p><span data-i18n="basemapCredit">Basemap:</span> <a href="https://basemap.at" rel="noopener">basemap.at</a> · <span data-i18n="licence">CC BY 4.0</span></p>
+      <p data-i18n="bordersCredit">Borders: Natural Earth</p>
+      <p data-i18n="estimateNote">Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart.</p>
+    </div>
+    <button id="intro-explore" class="primary-button" type="button" data-i18n="exploreMap">Explore the map</button>
+  </dialog>
+</body>
+</html>

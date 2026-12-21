@@ -1,0 +1,7 @@
+# Raw GTFS feeds (561 MB, downloaded from data.mobilitaetsverbuende.at)
+data/gtfs/
+# Base64 copy of the .bin files, only needed for the Claude artifact
+site/data/pack.json
+logs/
+backup/
+__pycache__/

@@ -1,0 +1,44 @@
+{
+  "tu_seconds": 10,
+  "date_start": "2026-12-13",
+  "n_days": 364,
+  "n_services": 9330,
+  "reference_date": "2027-01-19",
+  "modes": [
+    "tram",
+    "subway",
+    "rail",
+    "bus",
+    "ferry",
+    "lift",
+    "funicular",
+    "other"
+  ],
+  "n_stations": 34007,
+  "n_patterns": 27283,
+  "n_timings": 34251,
+  "n_trips": 265182,
+  "n_route_names": 11059,
+  "n_pattern_stops": 490776,
+  "n_timing_stops": 680197,
+  "n_foot": 48856,
+  "generated": "2026-12-21T11:42:30.659098+01:00",
+  "source": "Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at",
+  "feeds": [
+    "20261217-0034_gtfs_vmobil_2027.zip",
+    "20261218-0006_gtfs_esg_2027.zip",
+    "20261218-0027_gtfs_evu_2027.zip",
+    "20261218-0045_gtfs_ooevv_2027.zip",
+    "20261218-2313_gtfs_kaerntnerlinien_2027.zip",
+    "20261218-2338_gtfs_salzburgverkehr_2027.zip",
+    "20261219-0002_gtfs_vor_2027.zip",
+    "20261219-0012_gtfs_vvt_2027.zip",
+    "20261219-2328_gtfs_verbundlinie_2027.zip"
+  ],
+  "bbox": [
+    9.30063543,
+    46.436535840000005,
+    17.2670391,
+    49.02048509
+  ]
+}
