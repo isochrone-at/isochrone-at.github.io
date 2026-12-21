@@ -5,3 +5,5 @@ site/data/pack.json
 logs/
 backup/
 __pycache__/
+# Raw GTFS feeds of neighbouring countries (downloaded, see deploy/ and SPEC5.md)
+data/gtfs-ext/

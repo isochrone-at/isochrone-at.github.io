@@ -18,15 +18,19 @@ function arrayBuffer(array) {
   return array.buffer;
 }
 
-function makeDataset() {
-  const lat = new Float32Array(N);
-  const lon = new Float32Array(N);
-  const change = new Uint8Array(N);
-  const changeX = new Uint8Array(N);
-  const weight = new Uint16Array(N);
-  for (let s = 0; s < N; s++) {
-    lat[s] = 46.2 + Math.floor(s / 20) * 0.035;
-    lon[s] = 10.0 + (s % 20) * 0.045;
+function makeDataset({ nStations = N, stationIndexBytes = 2 } = {}) {
+  const StationIndex = stationIndexBytes === 4 ? Uint32Array : Uint16Array;
+  const stationIds = StationIndex.from({ length: N }, (_, s) =>
+    nStations === N ? s : Math.round(s * (nStations - 1) / (N - 1)));
+  const lat = new Float32Array(nStations);
+  const lon = new Float32Array(nStations);
+  const change = new Uint8Array(nStations);
+  const changeX = new Uint8Array(nStations);
+  const weight = new Uint16Array(nStations);
+  for (let s = 0; s < nStations; s++) {
+    const logical = s % N;
+    lat[s] = 46.2 + Math.floor(logical / 20) * 0.035;
+    lon[s] = 10.0 + (logical % 20) * 0.045;
     change[s] = 6 + int(25);
     changeX[s] = change[s] + int(26);
     if (s % 20 === 0) changeX[s] = 36;
@@ -91,6 +95,12 @@ function makeDataset() {
     tripMode.push(trip.mode);
   }
 
+  for (const pattern of patterns) {
+    for (let i = 0; i < pattern.stops.length; i++) {
+      pattern.stops[i] = stationIds[pattern.stops[i]];
+    }
+  }
+
   const footPairs = [];
   function addFoot(a, b, duration) {
     footPairs.push([a, b, duration], [b, a, duration]);
@@ -103,19 +113,19 @@ function makeDataset() {
     if (random() < 0.025) addFoot(s, int(N), 1 + int(18));
   }
   footPairs.sort((a, b) => a[0] - b[0]);
-  const footOff = new Uint32Array(N + 1);
-  for (const [from] of footPairs) footOff[from + 1]++;
-  for (let s = 0; s < N; s++) footOff[s + 1] += footOff[s];
-  const footTo = new Uint16Array(footPairs.length);
+  const footOff = new Uint32Array(nStations + 1);
+  for (const [from] of footPairs) footOff[stationIds[from] + 1]++;
+  for (let s = 0; s < nStations; s++) footOff[s + 1] += footOff[s];
+  const footTo = new StationIndex(footPairs.length);
   const footDur = new Uint8Array(footPairs.length);
   footPairs.forEach(([, to, duration], i) => {
-    footTo[i] = to;
+    footTo[i] = stationIds[to];
     footDur[i] = duration;
   });
 
   const patOff = new Uint32Array(patterns.length + 1);
   patterns.forEach((p, i) => { patOff[i + 1] = patOff[i] + p.stops.length; });
-  const patStop = new Uint16Array(patOff[patterns.length]);
+  const patStop = new StationIndex(patOff[patterns.length]);
   const patPlat = new Uint16Array(patStop.length);
   const patFlag = new Uint8Array(patStop.length);
   patterns.forEach((p, i) => {
@@ -149,7 +159,8 @@ function makeDataset() {
     n_days: 3,
     n_services: 8,
     modes: ["tram", "subway", "rail", "bus", "ferry", "lift", "funicular", "other"],
-    n_stations: N,
+    n_stations: nStations,
+    station_index_bytes: stationIndexBytes,
     n_patterns: patterns.length,
     n_timings: timings.length,
     n_trips: trips.length,
@@ -157,7 +168,7 @@ function makeDataset() {
     n_timing_stops: timArr.length,
     n_foot: footTo.length,
   };
-  return { buffers, meta, arrays, trips };
+  return { buffers, meta, arrays, trips, stationIds };
 }
 
 const TRIP_SHIFTS = [[0, 0], [-1, -8640], [1, 8640]];
@@ -173,9 +184,9 @@ function referenceBounded(data, { day, sources, depart, maxDuration, modes }) {
   const { st_change: change, st_change_x: changeX, foot_off: footOff, foot_to: footTo, foot_dur: footDur } = data.arrays;
   const deadline = depart + maxDuration;
   const levels = [];
-  const A0 = new Array(N).fill(INF);
-  const Brail0 = new Array(N).fill(INF);
-  const Bother0 = new Array(N).fill(INF);
+  const A0 = new Array(data.meta.n_stations).fill(INF);
+  const Brail0 = new Array(data.meta.n_stations).fill(INF);
+  const Bother0 = new Array(data.meta.n_stations).fill(INF);
   for (const source of sources) {
     const t = depart + source.offset;
     if (t <= deadline && t < A0[source.station]) {
@@ -204,10 +215,10 @@ function referenceBounded(data, { day, sources, depart, maxDuration, modes }) {
   for (let ride = 1; ride <= 4; ride++) {
     const previousBrail = levels[ride - 1].boardingRail;
     const previousBother = levels[ride - 1].boardingOther;
-    const A = new Array(N).fill(INF);
-    const Brail = new Array(N).fill(INF);
-    const Bother = new Array(N).fill(INF);
-    const vehicleA = new Array(N).fill(INF);
+    const A = new Array(data.meta.n_stations).fill(INF);
+    const Brail = new Array(data.meta.n_stations).fill(INF);
+    const Bother = new Array(data.meta.n_stations).fill(INF);
+    const vehicleA = new Array(data.meta.n_stations).fill(INF);
     let anyArrival = false;
     for (const [dayDelta, shift] of TRIP_SHIFTS) {
       for (const trip of trips) {
@@ -248,7 +259,7 @@ function referenceBounded(data, { day, sources, depart, maxDuration, modes }) {
     if (ride <= 4) {
       const result = A0.slice();
       for (let k = 1; k <= ride; k++) {
-        for (let s = 0; s < N; s++) result[s] = Math.min(result[s], levels[k][s]);
+        for (let s = 0; s < data.meta.n_stations; s++) result[s] = Math.min(result[s], levels[k][s]);
       }
       snapshots[ride] = result;
     }
@@ -292,9 +303,9 @@ function makeReferenceConnections(data, day) {
 function referenceUnlimited(data, connections, { sources, depart, maxDuration, modes }) {
   const { st_change: change, st_change_x: changeX, foot_off: footOff, foot_to: footTo, foot_dur: footDur } = data.arrays;
   const deadline = depart + maxDuration;
-  const A = new Array(N).fill(INF);
-  const Brail = new Array(N).fill(INF);
-  const Bother = new Array(N).fill(INF);
+  const A = new Array(data.meta.n_stations).fill(INF);
+  const Brail = new Array(data.meta.n_stations).fill(INF);
+  const Bother = new Array(data.meta.n_stations).fill(INF);
   let firstTime = INF;
   for (const source of sources) {
     const t = depart + source.offset;
@@ -315,7 +326,7 @@ function referenceUnlimited(data, connections, { sources, depart, maxDuration, m
       Bother[q] = Math.min(Bother[q], boardAt);
     }
   }
-  const vehicleA = new Array(N).fill(INF);
+  const vehicleA = new Array(data.meta.n_stations).fill(INF);
   const seated = new Array(data.trips.length * 3).fill(false);
   for (const connection of connections) {
     if (connection.dt < firstTime) continue;
@@ -348,53 +359,61 @@ function referenceUnlimited(data, connections, { sources, depart, maxDuration, m
   return A;
 }
 
-const data = makeDataset();
-const referenceConnections = [0, 1, 2].map((day) => makeReferenceConnections(data, day));
-const router = createRouter(data.buffers, data.meta);
-for (let day = 0; day < 3; day++) router.prepareDay(day);
-const queryRandom = rng(0xdecafbad);
-const queryInt = (n) => Math.floor(queryRandom() * n);
-const modeMasks = [255, 1, 2, 4, 8, 16, 32, 64, 128, 255, 0];
-let comparisons = 0;
-let mismatches = 0;
 const QUERY_COUNT = 240;
+const modeMasks = [255, 1, 2, 4, 8, 16, 32, 64, 128, 255, 0];
 
-for (let query = 0; query < QUERY_COUNT; query++) {
-  const sourceCount = 1 + queryInt(3);
-  const sources = [];
-  for (let i = 0; i < sourceCount; i++) {
-    sources.push({ station: queryInt(N), offset: queryInt(35) });
-  }
-  const options = {
-    day: queryInt(3),
-    sources,
-    depart: queryInt(12000),
-    maxDuration: 180 + queryInt(1100),
-    modes: modeMasks[query % modeMasks.length],
-  };
-  const bounded = referenceBounded(data, options);
-  const unlimited = referenceUnlimited(data, referenceConnections[options.day], options);
-  const expected = { unlimited, snapshots: bounded };
-  for (let maxRides = 0; maxRides <= 4; maxRides++) {
-    const actual = router.earliestArrival({ ...options, maxRides });
-    const wanted = maxRides === 0 ? expected.unlimited : expected.snapshots[maxRides];
-    comparisons++;
-    let badStation = -1;
-    for (let s = 0; s < N; s++) {
-      if (actual[s] !== wanted[s]) { badStation = s; break; }
+function runVariant(nStations, stationIndexBytes) {
+  const data = makeDataset({ nStations, stationIndexBytes });
+  const referenceConnections = [0, 1, 2].map((day) => makeReferenceConnections(data, day));
+  const router = createRouter(data.buffers, data.meta);
+  for (let day = 0; day < 3; day++) router.prepareDay(day);
+  const queryRandom = rng(0xdecafbad);
+  const queryInt = (n) => Math.floor(queryRandom() * n);
+  let comparisons = 0;
+  let mismatches = 0;
+
+  for (let query = 0; query < QUERY_COUNT; query++) {
+    const sourceCount = 1 + queryInt(3);
+    const sources = [];
+    for (let i = 0; i < sourceCount; i++) {
+      sources.push({ station: data.stationIds[queryInt(N)], offset: queryInt(35) });
     }
-    if (badStation >= 0) {
-      mismatches++;
-      if (mismatches <= 20) {
-        console.error("Mismatch", {
-          query, maxRides, station: badStation,
-          actual: actual[badStation], expected: wanted[badStation],
-          options: JSON.stringify(options),
-        });
+    const options = {
+      day: queryInt(3),
+      sources,
+      depart: queryInt(12000),
+      maxDuration: 180 + queryInt(1100),
+      modes: modeMasks[query % modeMasks.length],
+    };
+    const bounded = referenceBounded(data, options);
+    const unlimited = referenceUnlimited(data, referenceConnections[options.day], options);
+    const expected = { unlimited, snapshots: bounded };
+    for (let maxRides = 0; maxRides <= 4; maxRides++) {
+      const actual = router.earliestArrival({ ...options, maxRides });
+      const wanted = maxRides === 0 ? expected.unlimited : expected.snapshots[maxRides];
+      comparisons++;
+      let badStation = -1;
+      for (let s = 0; s < data.meta.n_stations; s++) {
+        if (actual[s] !== wanted[s]) { badStation = s; break; }
+      }
+      if (badStation >= 0) {
+        mismatches++;
+        if (mismatches <= 20) {
+          console.error("Mismatch", {
+            nStations, stationIndexBytes, query, maxRides, station: badStation,
+            actual: actual[badStation], expected: wanted[badStation],
+            options: JSON.stringify(options),
+          });
+        }
       }
     }
   }
+  return { comparisons, mismatches };
 }
 
-console.log(`synthetic: ${mismatches} mismatches (${comparisons} comparisons: ${QUERY_COUNT} queries × unlimited + maxRides 1..4, ${N} stations, ${N_TRIPS} trips, ${data.meta.n_foot} directed footpaths)`);
+const uint16 = runVariant(N, 2);
+const uint32 = runVariant(70000, 4);
+const comparisons = uint16.comparisons + uint32.comparisons;
+const mismatches = uint16.mismatches + uint32.mismatches;
+console.log(`synthetic: ${mismatches} mismatches (${comparisons} comparisons: 2 variants × ${QUERY_COUNT} queries × unlimited + maxRides 1..4; uint16 ${N} stations, uint32 70000 stations, ${N_TRIPS} trips per variant)`);
 if (mismatches) process.exitCode = 1;

@@ -13,6 +13,15 @@ function u32(buffers, name) {
   return new Uint32Array(buffers[name]);
 }
 
+function stationIndexes(buffers, name, offsets) {
+  const buffer = buffers[name];
+  const count = offsets[offsets.length - 1];
+  const bytes = count === 0 ? 2 : buffer.byteLength / count;
+  if (bytes === 2) return new Uint16Array(buffer);
+  if (bytes === 4) return new Uint32Array(buffer);
+  throw new RangeError(`${name}: inconsistent station-index element size`);
+}
+
 /** Create a router over the raw little-endian typed-array buffers. */
 export function createRouter(buffers, meta) {
   const lat = new Float32Array(buffers.st_lat);
@@ -21,7 +30,7 @@ export function createRouter(buffers, meta) {
   const change = u8(buffers, "st_change");
   const changeX = buffers.st_change_x ? u8(buffers, "st_change_x") : change;
   const patOff = u32(buffers, "pat_off");
-  const patStop = u16(buffers, "pat_stop");
+  const patStop = stationIndexes(buffers, "pat_stop", patOff);
   const patPlat = u16(buffers, "pat_plat");
   const patFlag = u8(buffers, "pat_flag");
   const timOff = u32(buffers, "tim_off");
@@ -34,7 +43,7 @@ export function createRouter(buffers, meta) {
   const serviceDays = u8(buffers, "service_days");
   const tripMode = u8(buffers, "trip_mode");
   const footOff = u32(buffers, "foot_off");
-  const footTo = u16(buffers, "foot_to");
+  const footTo = stationIndexes(buffers, "foot_to", footOff);
   const footDur = u8(buffers, "foot_dur");
   const nStations = meta.n_stations;
   const footExtra = Uint8Array.from(changeX, value => Math.max(0, value - 12));
@@ -97,8 +106,8 @@ export function createRouter(buffers, meta) {
       sum += counts[t];
     }
 
-    const depStation = new Uint16Array(nConnections);
-    const arrStation = new Uint16Array(nConnections);
+    const depStation = new Uint32Array(nConnections);
+    const arrStation = new Uint32Array(nConnections);
     const depTime = new Uint16Array(nConnections);
     const arrTime = new Uint16Array(nConnections);
     const connTrip = new Uint32Array(nConnections);

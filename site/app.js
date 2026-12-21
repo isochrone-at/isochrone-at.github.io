@@ -50,14 +50,14 @@
       connection: 'Connection', preview: 'Preview', findingConnection: 'Finding connection…',
       closeConnection: 'Close connection', mapLegend: 'Map legend',
       dataCredit: 'Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at',
-      basemapCredit: 'Basemap:', licence: 'CC BY 4.0', bordersCredit: 'Borders: Natural Earth',
+      basemapCredit: 'Basemap:', licence: 'CC BY 4.0', bordersCredit: 'Borders: Natural Earth', ideaCredit: 'Based entirely on the idea of', ideaBy: 'by', ideaNote: 'This is an independent project for Austria, not affiliated with isochrone.ch.',
       introTitle: 'Explore Austria by public transport', close: 'Close',
       introStartTitle: 'Choose a start', introStart: 'Search for a station, use your location, or drag the pin.',
       introTimeTitle: 'Set a time', introTime: 'Choose a date, departure time and travel options.',
       introExploreTitle: 'Explore', introExplore: 'Hover over the map to preview a connection and click to pin it.',
       exploreMap: 'Explore the map', timetableLoading: 'Timetable loading…',
       timetableRange: 'Timetable dates: {start} to {end}',
-      estimateNote: 'Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart.',
+      estimateNote: 'Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart. Abroad, local transport is included for a strip along the border (Bavaria, South Tyrol, Czechia, the Bratislava region); farther away only railway stations appear. Bavarian data covers about one month ahead.',
       startPoint: 'Start point', destination: 'Destination', chooseOrigin: 'Choose an origin to begin.',
       computing: 'Computing…', resultStatus: '{elapsed} · {count} stations reached',
       hoursMinutes: '{hours} h {minutes} min', hours: '{hours} h', minutes: '{minutes} min',
@@ -109,14 +109,14 @@
       connection: 'Verbindung', preview: 'Vorschau', findingConnection: 'Verbindung wird gesucht…',
       closeConnection: 'Verbindung schließen', mapLegend: 'Kartenlegende',
       dataCredit: 'Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at',
-      basemapCredit: 'Basemap:', licence: 'CC BY 4.0', bordersCredit: 'Grenzen: Natural Earth',
+      basemapCredit: 'Basemap:', licence: 'CC BY 4.0', bordersCredit: 'Grenzen: Natural Earth', ideaCredit: 'Beruht vollständig auf der Idee von', ideaBy: 'von', ideaNote: 'Dies ist ein unabhängiges Projekt für Österreich, ohne Verbindung zu isochrone.ch.',
       introTitle: 'Österreich mit öffentlichen Verkehrsmitteln entdecken', close: 'Schließen',
       introStartTitle: 'Start wählen', introStart: 'Suche eine Station, verwende deinen Standort oder verschiebe den Pin.',
       introTimeTitle: 'Zeit einstellen', introTime: 'Wähle Datum, Abfahrtszeit und Reiseoptionen.',
       introExploreTitle: 'Entdecken', introExplore: 'Bewege den Zeiger über die Karte für eine Vorschau und klicke, um sie anzuheften.',
       exploreMap: 'Karte entdecken', timetableLoading: 'Fahrplan wird geladen…',
       timetableRange: 'Fahrplandaten: {start} bis {end}',
-      estimateNote: 'Zeiten gelten von Haltestelle zu Haltestelle laut Planfahrplan. Fußwege zählen nur beim Umsteigen zwischen Haltestellen bis 400 m Abstand.',
+      estimateNote: 'Zeiten gelten von Haltestelle zu Haltestelle laut Planfahrplan. Fußwege zählen nur beim Umsteigen zwischen Haltestellen bis 400 m Abstand. Im Ausland ist der Nahverkehr in einem Streifen entlang der Grenze enthalten (Bayern, Südtirol, Tschechien, Region Bratislava); weiter entfernt erscheinen nur Bahnhöfe. Die bayerischen Daten reichen etwa einen Monat voraus.',
       startPoint: 'Startpunkt', destination: 'Ziel', chooseOrigin: 'Wähle einen Startpunkt.',
       computing: 'Wird berechnet…', resultStatus: '{elapsed} · {count} Stationen erreicht',
       hoursMinutes: '{hours} Std. {minutes} Min.', hours: '{hours} Std.', minutes: '{minutes} Min.',
@@ -214,7 +214,7 @@
     overlay: null, grid: null, cellMetres: 750, result: null, lastQuery: null,
     pendingJourney: null, queuedHover: null, journeyLayer: null, pinned: false,
     hoverActive: false, previewKey: null, hasTiles: false, tilesAvailable: false,
-    tileLayer: null, defaultDate: '', resultStats: null, lastJourneyMessage: null,
+    tileLayer: null, europeLayer: null, gridBox: null, defaultDate: '', resultStats: null, lastJourneyMessage: null,
     lastJourneyPending: null
   };
 
@@ -661,7 +661,7 @@
 
   function initialiseMap() {
     state.map = L.map('map', {
-      preferCanvas: true, attributionControl: false, minZoom: 6, maxZoom: 15,
+      preferCanvas: true, attributionControl: false, minZoom: 5.5, maxZoom: 15,
       zoomSnap: 0.25, zoomControl: false
     });
     L.control.zoom({position: 'topright'}).addTo(state.map);
@@ -673,6 +673,10 @@
     state.map.fitBounds(TILE_BOUNDS, {paddingTopLeft: [12, wide ? 84 : 70], paddingBottomRight: [12, wide ? 150 : 170]});
     state.map.on('zoomend', handleZoom);
     state.map.on('moveend', scheduleLabels);
+    state.map.on('moveend', () => {
+      // After panning beyond the computed cells (e.g. abroad), draw them for the new view.
+      if (state.grid && state.result && state.lastQuery && state.result.id === latestQuerySent && !gridCoversView(state.grid)) renderResult(state.result);
+    });
     state.map.on('mousemove', handleMapMouseMove);
     state.map.on('mouseout', handleMapMouseOut);
     state.map.on('dragstart zoomstart', () => { hideTooltip(); clearPreview(); });
@@ -682,6 +686,12 @@
     scheduleLabels();
     updateTiles();
     addTilesIfAllowed();
+  }
+
+  // Europe-wide base map of the European Commission (Eurostat GISCO), drawn
+  // under the Austrian tiles so the map does not end at the border.
+  function europeURL(dark) {
+    return `https://gisco-services.ec.europa.eu/maps/tiles/${dark ? 'OSMDarkGrayComposite' : 'OSMPositronComposite'}/EPSG3857/{z}/{x}/{y}.png`;
   }
 
   function tileURL(background) {
@@ -702,21 +712,23 @@
     if (!state.map) return;
     let background = activeBackground();
     if (background !== 'plain' && (!state.tilesAvailable || !TILES[background])) background = 'plain';
-    if (state.tileLayer) {
-      state.tileLayer.remove();
-      state.tileLayer = null;
-    }
+    for (const layer of [state.tileLayer, state.europeLayer]) if (layer) layer.remove();
+    state.tileLayer = null;
+    state.europeLayer = null;
     state.hasTiles = background !== 'plain';
     document.body.classList.toggle('has-tiles', state.hasTiles);
     document.documentElement.dataset.background = background;
     ui.tileCredit.hidden = !state.hasTiles;
     if (state.hasTiles) {
-      // Dark theme: the colour map would glare inside a dark page, so use the
-      // grey layer (darkened and inverted by a CSS filter on the tile pane).
       const dark = document.documentElement.dataset.theme === 'dark';
-      const source = dark && background === 'map' ? 'grey' : background;
-      state.tileLayer = L.tileLayer(tileURL(source), {maxZoom: 19, bounds: TILE_BOUNDS}).addTo(state.map);
+      state.europeLayer = L.tileLayer(europeURL(dark), {maxZoom: 18, zIndex: 1}).addTo(state.map);
+      // Dark theme: the dark European map is used everywhere (the Austrian
+      // colour and grey maps would glare); only the aerial photo is kept.
+      if (!dark || background === 'aerial') {
+        state.tileLayer = L.tileLayer(tileURL(background), {maxZoom: 19, bounds: TILE_BOUNDS, zIndex: 2}).addTo(state.map);
+      }
     }
+    drawBackground();
     updateLabels();
     syncURL();
   }
@@ -749,7 +761,8 @@
   function drawBackground() {
     if (!state.map || !state.backgroundLayer || !state.borders || !palette) return;
     state.backgroundLayer.clearLayers();
-    for (const ring of state.borders.others || []) {
+    // With map tiles the neighbours' borders come from the tiles themselves.
+    for (const ring of state.hasTiles ? [] : state.borders.others || []) {
       const points = flatCoordinatesToLatLngs(ring);
       if (points.length < 2) continue;
       L.polyline(points, {pane: 'backgroundPane', color: palette.hex.line, weight: 0.7, opacity: 0.75, interactive: false}).addTo(state.backgroundLayer);
@@ -824,7 +837,7 @@
   }
 
   function makeOriginMarker(lat, lon) {
-    const icon = L.divIcon({className: 'origin-pin', html: '<span class="pin-shape"></span>', iconSize: [26, 34], iconAnchor: [13, 32]});
+    const icon = L.divIcon({className: 'origin-pin', html: '<span class="pin-shape"><svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 1.5C6.6 1.5 1.5 6.6 1.5 13c0 8.2 9.2 17.300 11.500 19.500 2.300-2.200 11.500-11.300 11.500-19.500C24.500 6.600 19.400 1.500 13 1.500z"/><circle cx="13" cy="13" r="4.200"/></svg></span>', iconSize: [26, 34], iconAnchor: [13, 33]});
     const marker = L.marker([lat, lon], {
       pane: 'pinPane', icon, draggable: true, autoPan: true, keyboard: true, title: t('startPoint')
     }).addTo(state.map);
@@ -983,21 +996,66 @@
     return Math.floor((grid.yNorth - mercatorY(latitude)) / grid.yStep);
   }
 
+  // The area cells may cover: all stations (also those abroad), capped to
+  // central Europe so a far outlier cannot blow the raster up.
+  const GRID_CAP = [5.0, 43.0, 25.0, 53.6];
+  const GRID_MAX_CELLS = 4000000;
+
+  function gridBox() {
+    if (state.gridBox) return state.gridBox;
+    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    for (let station = 0; station < state.lat.length; station++) {
+      const lat = state.lat[station], lon = state.lon[station];
+      if (lon < GRID_CAP[0] || lon > GRID_CAP[2] || lat < GRID_CAP[1] || lat > GRID_CAP[3]) continue;
+      if (lon < west) west = lon;
+      if (lon > east) east = lon;
+      if (lat < south) south = lat;
+      if (lat > north) north = lat;
+    }
+    if (!(west < east)) [west, south, east, north] = state.meta.bbox;
+    state.gridBox = [west - 0.05, south - 0.05, east + 0.05, north + 0.05];
+    return state.gridBox;
+  }
+
+  // The part of the grid box that is on screen, padded by a share of the screen each way.
+  function viewBox(pad) {
+    const box = gridBox();
+    if (!state.map) return box;
+    const bounds = state.map.getBounds().pad(pad);
+    const west = Math.max(box[0], bounds.getWest()), east = Math.min(box[2], bounds.getEast());
+    const south = Math.max(box[1], bounds.getSouth()), north = Math.min(box[3], bounds.getNorth());
+    if (!(west < east) || !(south < north)) return box;
+    return [west, south, east, north];
+  }
+
+  function gridCoversView(grid) {
+    const box = viewBox(0);
+    return grid.west <= box[0] + 1e-9 && grid.south <= box[1] + 1e-9 && grid.east >= box[2] - 1e-9 && grid.north >= box[3] - 1e-9;
+  }
+
   function createGrid(cellMetres) {
-    const bbox = state.meta.bbox;
-    const west = bbox[0] - 0.05;
-    const south = bbox[1] - 0.05;
-    const centreLatitude = (bbox[1] + bbox[3]) * 0.5 * Math.PI / 180;
+    const reference = state.meta.bbox;
+    const centreLatitude = (reference[1] + reference[3]) * 0.5 * Math.PI / 180;
     const latStep = cellMetres / METRES_PER_DEGREE;
     const lonStep = cellMetres / (METRES_PER_DEGREE * Math.cos(centreLatitude));
     // Rows are equal steps in Web-Mercator y, not in latitude: the overlay
     // image is stretched linearly on the (Mercator) map, so equal-latitude
     // rows would be drawn up to ~2 km away from where they were computed.
     const yStep = lonStep * Math.PI / 180;
-    const ySouth = mercatorY(south);
-    const rows = Math.max(1, Math.ceil((mercatorY(bbox[3] + 0.05) - ySouth) / yStep));
+    const cellsIn = box => Math.ceil((box[2] - box[0]) / lonStep) * Math.ceil((mercatorY(box[3]) - mercatorY(box[1])) / yStep);
+    // Whole area if it is small enough, else only what is on screen (plus a margin).
+    let bbox = gridBox();
+    for (const pad of [1, 0.5, 0.1]) {
+      if (cellsIn(bbox) <= GRID_MAX_CELLS) break;
+      bbox = viewBox(pad);
+    }
+    // Cell edges sit on multiples of the step, so cells do not shift when the grid is rebuilt after panning.
+    const west = Math.floor(bbox[0] / lonStep) * lonStep;
+    const ySouth = Math.floor(mercatorY(bbox[1]) / yStep) * yStep;
+    const south = inverseMercatorY(ySouth);
+    const rows = Math.max(1, Math.ceil((mercatorY(bbox[3]) - ySouth) / yStep));
     const yNorth = ySouth + rows * yStep;
-    const cols = Math.max(1, Math.ceil((bbox[2] + 0.05 - west) / lonStep));
+    const cols = Math.max(1, Math.ceil((bbox[2] - west) / lonStep));
     const north = inverseMercatorY(yNorth);
     const east = west + cols * lonStep;
     const size = rows * cols;
@@ -1175,7 +1233,7 @@
   function renderResult(result) {
     if (!state.lastQuery || !state.origin) return;
     const cellMetres = effectiveCellMetres();
-    const newGrid = !state.grid || state.grid.cellMetres !== cellMetres;
+    const newGrid = !state.grid || state.grid.cellMetres !== cellMetres || !gridCoversView(state.grid);
     if (newGrid) state.grid = createGrid(cellMetres);
     state.cellMetres = cellMetres;
     const grid = state.grid;

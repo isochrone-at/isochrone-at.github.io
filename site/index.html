@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Austria transit isochrones</title>
   <meta name="claude:search" content="Interactive map of how far public transport takes you in Austria. Pick a start station or click the map, set day, departure time, maximum duration and changes, and the reachable area is coloured by travel time. A travel-time or isochrone map in the style of isochrone.ch, with a control panel beside a map of the rail network.">
@@ -222,7 +224,7 @@
     <div id="cell-tooltip" class="cell-tooltip" hidden></div>
 
     <div id="map-credits" class="map-credits">
-      <span data-i18n="dataCredit">Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at</span><span id="tile-credit" hidden> · <span data-i18n="basemapCredit">Basemap:</span> <a href="https://basemap.at" rel="noopener">basemap.at</a></span>
+      <span data-i18n="dataCredit">Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at</span><span id="tile-credit" hidden> · <span data-i18n="basemapCredit">Basemap:</span> <a href="https://basemap.at" rel="noopener">basemap.at</a> · © European Commission, Eurostat/GISCO · © OpenStreetMap contributors</span>
     </div>
   </main>
 
@@ -234,11 +236,13 @@
       <li><strong data-i18n="introExploreTitle">Explore</strong><p data-i18n="introExplore">Hover over the map to preview a connection and click to pin it.</p></li>
     </ol>
     <div class="intro-credits">
+      <p class="idea-credit"><span data-i18n="ideaCredit">Based entirely on the idea of</span> <a href="https://isochrone.ch" target="_blank" rel="noopener">isochrone.ch</a> <span data-i18n="ideaBy">by</span> <a href="https://aubry.io" target="_blank" rel="noopener">Aubry Cholleton</a> (<a href="https://github.com/aubryio" target="_blank" rel="noopener">GitHub</a>). <span data-i18n="ideaNote">This is an independent project for Austria, not affiliated with isochrone.ch.</span></p>
       <p id="timetable-dates" data-i18n="timetableLoading">Timetable loading…</p>
       <p data-i18n="dataCredit">Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at</p>
+      <p>Bayern: <a href="https://gtfs.de" target="_blank" rel="noopener">gtfs.de</a> / DELFI e.V. (CC BY 4.0) · Südtirol: <a href="https://opendatahub.com" target="_blank" rel="noopener">Open Data Hub</a> / STA · Česko: <a href="https://motis.obehy.cz" target="_blank" rel="noopener">CZPTT / JDF</a> (CC0) · Slovensko: ŽSR (<a href="https://data.slovensko.sk" target="_blank" rel="noopener">data.slovensko.sk</a>), DPB, <a href="https://www.idsbk.sk/system/open-data/" target="_blank" rel="noopener">IDS BK</a></p>
       <p><span data-i18n="basemapCredit">Basemap:</span> <a href="https://basemap.at" rel="noopener">basemap.at</a> · <span data-i18n="licence">CC BY 4.0</span></p>
       <p data-i18n="bordersCredit">Borders: Natural Earth</p>
-      <p data-i18n="estimateNote">Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart.</p>
+      <p data-i18n="estimateNote">Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart. Abroad, local transport is included for a strip along the border (Bavaria, South Tyrol, Czechia, the Bratislava region); farther away only railway stations appear. Bavarian data covers about one month ahead.</p>
     </div>
     <button id="intro-explore" class="primary-button" type="button" data-i18n="exploreMap">Explore the map</button>
   </dialog>
