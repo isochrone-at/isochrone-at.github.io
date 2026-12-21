@@ -12,3 +12,7 @@ The GTFS feeds are not in this repository. Download them from
 https://data.mobilitaetsverbuende.at into `data/gtfs/`.
 
 Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at
+
+The converted timetable files in `site/data/` are derived from that data and
+are subject to the "Datenlizenz Mobilitätsverbünde Österreich"; see
+[DATA_LICENSE.md](DATA_LICENSE.md) for source, licence, changes and disclaimer.
