@@ -1,0 +1,51 @@
+# Publishes the site to GitHub Pages.
+# Code comes from "main" (site/ without data), timetable data from the
+# single-commit "data" branch (site/data/), which deploy/publish-data.sh
+# force-pushes after each refresh. This file must be identical on both
+# branches; publish-data.sh copies it from main.
+# Requires: Settings -> Pages -> Source: "GitHub Actions", and the
+# github-pages environment allowing the branches main and data.
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    # No paths filter: GitHub did not start a run for the force-pushed
+    # data commit while one was set.
+    branches: [main, data]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: _data
+      - name: Join code and data
+        run: |
+          rm -rf site/data
+          mkdir site/data
+          cp _data/site/data/* site/data/
+          test -s site/data/meta.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

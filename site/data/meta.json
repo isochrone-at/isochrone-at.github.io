@@ -1,0 +1,95 @@
+{
+  "tu_seconds": 10,
+  "date_start": "2026-12-13",
+  "n_days": 364,
+  "n_services": 109655,
+  "reference_date": "2027-01-19",
+  "modes": [
+    "tram",
+    "subway",
+    "rail",
+    "bus",
+    "ferry",
+    "lift",
+    "funicular",
+    "other"
+  ],
+  "n_stations": 95792,
+  "station_index_bytes": 4,
+  "n_patterns": 111962,
+  "n_timings": 115930,
+  "n_trips": 661009,
+  "n_route_names": 52127,
+  "n_pattern_stops": 1734207,
+  "n_timing_stops": 2007707,
+  "n_foot": 129578,
+  "generated": "2026-12-22T14:21:41.813432+00:00",
+  "source": "Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at",
+  "feeds": [
+    "at52.zip",
+    "at53.zip",
+    "at54.zip",
+    "at55.zip",
+    "at56.zip",
+    "at57.zip",
+    "at58.zip",
+    "at66.zip",
+    "at69.zip",
+    "de.zip",
+    "sta.zip",
+    "czr.zip",
+    "skr.zip",
+    "czb.zip",
+    "skba.zip",
+    "skreg.zip",
+    "ch.zip"
+  ],
+  "bbox": [
+    9.300222,
+    46.20724736,
+    17.2995425,
+    49.099957
+  ],
+  "extra_sources": [
+    {
+      "kind": "de",
+      "file": "de.zip",
+      "last_day": "2027-01-18"
+    },
+    {
+      "kind": "sta",
+      "file": "sta.zip",
+      "last_day": "2027-12-11"
+    },
+    {
+      "kind": "czr",
+      "file": "czr.zip",
+      "last_day": "2027-12-11"
+    },
+    {
+      "kind": "skr",
+      "file": "skr.zip",
+      "last_day": "2027-12-11"
+    },
+    {
+      "kind": "czb",
+      "file": "czb.zip",
+      "last_day": "2027-12-11"
+    },
+    {
+      "kind": "skba",
+      "file": "skba.zip",
+      "last_day": "2027-12-11"
+    },
+    {
+      "kind": "skreg",
+      "file": "skreg.zip",
+      "last_day": "2027-03-31"
+    },
+    {
+      "kind": "ch",
+      "file": "ch.zip",
+      "last_day": "2027-12-11"
+    }
+  ]
+}
