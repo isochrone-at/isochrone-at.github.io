@@ -1,11 +1,16 @@
-# Publishes the site/ folder to GitHub Pages.
-# Requires: Settings -> Pages -> Source: "GitHub Actions".
+# Publishes the site to GitHub Pages.
+# Code comes from "main" (site/ without data), timetable data from the
+# single-commit "data" branch (site/data/), which deploy/publish-data.sh
+# force-pushes after each refresh. This file must be identical on both
+# branches; publish-data.sh copies it from main.
+# Requires: Settings -> Pages -> Source: "GitHub Actions", and the
+# github-pages environment allowing the branches main and data.
 name: Deploy site to GitHub Pages
 
 on:
   push:
-    branches: [main]
-    paths: ["site/**"]
+    branches: [main, data]
+    paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +30,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: _data
+      - name: Join code and data
+        run: |
+          rm -rf site/data
+          mkdir site/data
+          cp _data/site/data/* site/data/
+          test -s site/data/meta.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

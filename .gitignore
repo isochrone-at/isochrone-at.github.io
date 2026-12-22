@@ -7,3 +7,6 @@ backup/
 __pycache__/
 # Raw GTFS feeds of neighbouring countries (downloaded, see deploy/ and SPEC5.md)
 data/gtfs-ext/
+# Built timetable data: published on the single-commit "data" branch
+# (deploy/publish-data.sh), not kept on main
+site/data/
