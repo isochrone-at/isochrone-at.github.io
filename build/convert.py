@@ -220,7 +220,9 @@ class BorderDistance:
     LIMIT_M = 125000.0
     CELL_M = 50000.0
 
-    def __init__(self, flat_rings):
+    def __init__(self, flat_rings, limit_km=None):
+        if limit_km is not None:
+            self.LIMIT_M = limit_km * 1000.0
         cos_lat = math.cos(math.radians(47.5))
         self.cos_lat = cos_lat
         self.rings = [[(ring[i], ring[i + 1])
@@ -614,19 +616,24 @@ def main():
     parser.add_argument("--gtfs", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--borders", type=Path, default=Path("data/borders/countries-10m.json"))
-    parser.add_argument("--extra", action="append", default=[], metavar="NAME:PATH[:MODE]",
-                        help="additional GTFS feed (mode: strip, all or railall); repeatable")
+    parser.add_argument("--extra", action="append", default=[], metavar="NAME:PATH[:MODE[:KM]]",
+                        help="additional GTFS feed (mode: strip, all or railall; "
+                             "KM: strip width, default 125); repeatable")
     args = parser.parse_args()
     extra_feeds = []
     for value in args.extra:
         kind, separator, tail = value.partition(":")
+        strip_km = None
+        head, km_separator, last = tail.rpartition(":")
+        if km_separator and re.fullmatch(r"[1-9][0-9]{0,2}", last):
+            strip_km, tail = int(last), head
         filename, mode_separator, mode = tail.rpartition(":")
         if not mode_separator:
             filename, mode = tail, "strip"
         if (not separator or not re.fullmatch(r"[a-z][a-z0-9]*", kind) or
                 not filename or mode not in ("strip", "all", "railall")):
-            parser.error(f"--extra must be NAME:PATH[:strip|all|railall], got {value!r}")
-        extra_feeds.append((kind, Path(filename), mode))
+            parser.error(f"--extra must be NAME:PATH[:strip|all|railall[:KM]], got {value!r}")
+        extra_feeds.append((kind, Path(filename), mode, strip_km))
     archives = sorted(args.gtfs.glob("*.zip"))
     if not archives:
         parser.error(f"no zip files in {args.gtfs}")
@@ -666,7 +673,6 @@ def main():
         index = service_indexes.get(days)
         if index is None:
             index = len(service_sets)
-            assert index < 65536
             service_indexes[days] = index
             service_sets.append(days)
         return index
@@ -879,7 +885,7 @@ def main():
             del trip_rows, trip_info, stops, local_keys, local_stop_ids, local_platforms
             del trip_display_names, trip_shapes, masks, feed_services
 
-    for kind, archive, mode_arg in extra_feeds:
+    for kind, archive, mode_arg, strip_km in extra_feeds:
         generic = kind not in ("de", "sta")
         mode = mode_arg if generic else ("all" if kind == "sta" else "strip")
         feed_started = time.monotonic()
@@ -888,7 +894,7 @@ def main():
         if mode in ("strip", "railall"):
             if not args.borders.exists():
                 raise RuntimeError(f"{kind} clipping requires borders input: {args.borders}")
-            border_clip = BorderDistance(make_borders(args.borders)["austria"])
+            border_clip = BorderDistance(make_borders(args.borders)["austria"], strip_km)
         prior_station_keys = set(used_station_keys)
         with zipfile.ZipFile(archive) as zf:
             german_names = {}
@@ -1204,7 +1210,11 @@ def main():
                     info = trip_info[trip_id]
                     mode, display_index = (info >> 16) & 0xf, info >> 20
                     train = (row.get("trip_short_name") or "").strip() if mode == 2 else ""
-                    trip_display_names[trip_id] = train or local_display_names[display_index]
+                    line = local_display_names[display_index]
+                    if train.isdigit() and line and not line.isdigit():
+                        # Swiss feed: bare train number; show "IC3 564".
+                        train = f"{line} {train}"
+                    trip_display_names[trip_id] = train or line
 
             # Snapshot existing trips and their day masks. Trips from this feed
             # never cover one another, only Austrian and earlier extra feeds do.
@@ -1660,7 +1670,9 @@ def main():
     outputs["trip_pat.bin"] = write_array(args.out / "trip_pat.bin", "<u4", [t[0] for t in ordered_trips])
     outputs["trip_tim.bin"] = write_array(args.out / "trip_tim.bin", "<u4", [t[1] for t in ordered_trips])
     outputs["trip_start.bin"] = write_array(args.out / "trip_start.bin", "<u2", [t[2] for t in ordered_trips])
-    outputs["trip_service.bin"] = write_array(args.out / "trip_service.bin", "<u2", [t[3] for t in ordered_trips])
+    outputs["trip_service.bin"] = write_array(
+        args.out / "trip_service.bin", "<u4" if len(service_sets) > 65535 else "<u2",
+        [t[3] for t in ordered_trips])
     outputs["trip_mode.bin"] = write_array(args.out / "trip_mode.bin", "u1", [t[4] for t in ordered_trips])
     width = (n_days + 7) // 8
     service_days = b"".join(days.to_bytes(width, "little") for days in service_sets)
@@ -1712,7 +1724,7 @@ def main():
         "n_foot": len(foot_to),
         "generated": datetime.now().astimezone().isoformat(),
         "source": SOURCE,
-        "feeds": [archive.name for archive in archives] + [archive.name for _kind, archive, _mode in extra_feeds],
+        "feeds": [archive.name for archive in archives] + [archive.name for _kind, archive, _mode, _km in extra_feeds],
         "bbox": bbox,
     }
     if extra_feeds:

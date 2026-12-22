@@ -12,7 +12,7 @@ const day = Math.round((Date.parse("2026-12-21T00:00:00Z") - Date.parse(`${meta.
 const hm = tu => `${Math.floor(tu / 360)}:${String(Math.floor(tu % 360 / 6)).padStart(2, "0")}`;
 let t0 = performance.now(); router.prepareDay(day); console.log("prepareDay", Math.round(performance.now() - t0), "ms");
 let failed = false;
-for (const [a, b, maxMin] of [["Salzburg Hauptbahnhof", "München Hauptbahnhof", 150], ["Salzburg Hauptbahnhof", "Bad Reichenhall", 60], ["Innsbruck Hauptbahnhof", "Bolzano/Bozen", 180], ["Kufstein Bahnhof", "Rosenheim Bahnhof", 60], ["Wien Hauptbahnhof", "Passau Hauptbahnhof", 240]]) {
+for (const [a, b, maxMin] of [["Salzburg Hauptbahnhof", "München Hauptbahnhof", 150], ["Salzburg Hauptbahnhof", "Bad Reichenhall", 60], ["Innsbruck Hauptbahnhof", "Bolzano/Bozen", 180], ["Kufstein Bahnhof", "Rosenheim Bahnhof", 60], ["Wien Hauptbahnhof", "Passau Hauptbahnhof", 240], ["Feldkirch Bahnhof", "Zürich HB", 120], ["Feldkirch Bahnhof", "Vaduz Post", 50], ["Bregenz Bahnhof", "St. Gallen Bahnhof", 45], ["Feldkirch Bahnhof", "Chur", 80]]) {
   const from = names.indexOf(a); let to = names.indexOf(b);
   if (to < 0) to = names.findIndex(n => n.startsWith(b));
   if (from < 0 || to < 0) { console.log("MISSING station", a, b); failed = true; continue; }

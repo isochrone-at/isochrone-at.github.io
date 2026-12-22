@@ -27,7 +27,16 @@ FEEDS = (
     ("czb", "https://motis.obehy.cz/get-feeds/cz-jdf-filtered-gtfs.zip", "czb:{path}:strip"),
     ("skba", "https://www.arcgis.com/sharing/rest/content/items/aba12fd2cbac4843bc7406151bc66106/data", "skba:{path}:strip"),
     ("skreg", "https://bidsk.maps.arcgis.com/sharing/rest/content/items/5d604594faec4147b37a37adf9a94da5/data", "skreg:{path}:strip"),
+    # Switzerland and Liechtenstein; {ty} is the timetable year (see feed_url).
+    ("ch", "https://data.opentransportdata.swiss/dataset/timetable-{ty}-gtfs2020/permalink", "ch:{path}:railall:50"),
 )
+
+
+def feed_url(url, today=None):
+    """Fill in the timetable year: it starts in mid-December of the year before."""
+    today = today or datetime.now(timezone.utc)
+    year = today.year + 1 if (today.month, today.day) >= (12, 10) else today.year
+    return url.replace("{ty}", str(year))
 AUSTRIAN_IDS = (52, 53, 54, 55, 56, 57, 58, 66, 69)
 REQUIRED_ZIP_MEMBERS = {"stops.txt", "routes.txt", "trips.txt", "stop_times.txt"}
 TOKEN_URL = "https://user.mobilitaetsverbuende.at/auth/realms/dbp-public/protocol/openid-connect/token"
@@ -326,7 +335,7 @@ def download_extras(root, selected, state, state_path, logger):
         if selected is not None and name not in selected:
             continue
         logger.info("downloading extra feed %s" % name)
-        download_one(name, url, root / "feeds" / "ext" / (name + ".zip"),
+        download_one(name, feed_url(url), root / "feeds" / "ext" / (name + ".zip"),
                      state, state_path, logger)
 
 

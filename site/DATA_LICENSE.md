@@ -38,5 +38,6 @@ They are **not** covered by any licence of the code in this repository.
 | Slovakia, rail | ŽSR, via data.slovensko.sk | as published there |
 | Bratislava city | Dopravný podnik Bratislava (DPB) | CC BY 4.0 |
 | Bratislava region | IDS BK open data, idsbk.sk | no licence stated by the publisher |
+| Switzerland and Liechtenstein | opentransportdata.swiss (Open data platform mobility Switzerland) | terms of use at opentransportdata.swiss/en/terms-of-use |
 
 All of these were modified in the same way as described above.

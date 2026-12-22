@@ -171,3 +171,13 @@ Print: number of stitched pairs, trips removed, and up to 15 examples
 Without --extra the output must not change (Austrian feeds alone: stitching
 may still apply between Austrian feeds only if it finds pairs; print the count,
 and if it is not 0 list them in the final report).
+
+## Amendment 4: strip width per feed, more than 65,535 services
+
+- `--extra NAME:PATH:MODE:KM` sets the width of the border strip for that feed
+  (modes `strip` and `railall`); without `KM` it stays 125 km. Switzerland and
+  Liechtenstein use `ch:…:railall:50`: every railway station, and all local
+  transport within 50 km of the Austrian border (all of Liechtenstein).
+- `trip_service.bin` holds four bytes per trip once there are more than 65,535
+  distinct service-day sets, otherwise two as before. The router tells them apart
+  by comparing the file's length with `trip_start.bin` (always two bytes per trip).

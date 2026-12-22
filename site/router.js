@@ -39,7 +39,9 @@ export function createRouter(buffers, meta) {
   const tripPat = u32(buffers, "trip_pat");
   const tripTim = u32(buffers, "trip_tim");
   const tripStart = u16(buffers, "trip_start");
-  const tripService = u16(buffers, "trip_service");
+  // Two bytes per trip, or four once there are more than 65,535 services.
+  const tripService = buffers.trip_service.byteLength === buffers.trip_start.byteLength
+    ? u16(buffers, "trip_service") : u32(buffers, "trip_service");
   const serviceDays = u8(buffers, "service_days");
   const tripMode = u8(buffers, "trip_mode");
   const footOff = u32(buffers, "foot_off");
