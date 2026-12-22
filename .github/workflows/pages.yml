@@ -9,8 +9,9 @@ name: Deploy site to GitHub Pages
 
 on:
   push:
+    # No paths filter: GitHub did not start a run for the force-pushed
+    # data commit while one was set.
     branches: [main, data]
-    paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
