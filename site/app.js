@@ -57,7 +57,7 @@
       introExploreTitle: 'Explore', introExplore: 'Hover over the map to preview a connection and click to pin it.',
       exploreMap: 'Explore the map', timetableLoading: 'Timetable loading…',
       timetableRange: 'Timetable dates: {start} to {end}',
-      estimateNote: 'Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart. Abroad, local transport is included for a strip along the border (Bavaria, South Tyrol, Czechia, the Bratislava region); farther away only railway stations appear. Bavarian data covers about one month ahead.',
+      estimateNote: 'Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart. Abroad, local transport is included for a strip along the border (Bavaria, South Tyrol, Czechia, the Bratislava region, eastern Switzerland, Liechtenstein); farther away only railway stations appear. Bavarian data covers about one month ahead.',
       startPoint: 'Start point', destination: 'Destination', chooseOrigin: 'Choose an origin to begin.',
       computing: 'Computing…', resultStatus: '{elapsed} · {count} stations reached',
       hoursMinutes: '{hours} h {minutes} min', hours: '{hours} h', minutes: '{minutes} min',
@@ -73,7 +73,7 @@
       journeySummary: 'Depart {depart} · arrive {arrival} · {changes}',
       changes: '{count} change', changesPlural: '{count} changes',
       rideLeg: '{duration} · {stops}', walkLeg: 'Walk {duration}', platform: 'Pl. {platform}',
-      openScotty: 'Open in ÖBB Scotty', connectionError: 'Connection error',
+      openScotty: 'Open in ÖBB Scotty', openVao: 'Open in VAO route planner', connectionError: 'Connection error',
       error: 'Error: {message}', workerError: 'Worker error: {message}', unknownError: 'unknown error',
       responseError: 'Could not read a worker response.'
     },
@@ -116,7 +116,7 @@
       introExploreTitle: 'Entdecken', introExplore: 'Bewege den Zeiger über die Karte für eine Vorschau und klicke, um sie anzuheften.',
       exploreMap: 'Karte entdecken', timetableLoading: 'Fahrplan wird geladen…',
       timetableRange: 'Fahrplandaten: {start} bis {end}',
-      estimateNote: 'Zeiten gelten von Haltestelle zu Haltestelle laut Planfahrplan. Fußwege zählen nur beim Umsteigen zwischen Haltestellen bis 400 m Abstand. Im Ausland ist der Nahverkehr in einem Streifen entlang der Grenze enthalten (Bayern, Südtirol, Tschechien, Region Bratislava); weiter entfernt erscheinen nur Bahnhöfe. Die bayerischen Daten reichen etwa einen Monat voraus.',
+      estimateNote: 'Zeiten gelten von Haltestelle zu Haltestelle laut Planfahrplan. Fußwege zählen nur beim Umsteigen zwischen Haltestellen bis 400 m Abstand. Im Ausland ist der Nahverkehr in einem Streifen entlang der Grenze enthalten (Bayern, Südtirol, Tschechien, Region Bratislava, Ostschweiz, Liechtenstein); weiter entfernt erscheinen nur Bahnhöfe. Die bayerischen Daten reichen etwa einen Monat voraus.',
       startPoint: 'Startpunkt', destination: 'Ziel', chooseOrigin: 'Wähle einen Startpunkt.',
       computing: 'Wird berechnet…', resultStatus: '{elapsed} · {count} Stationen erreicht',
       hoursMinutes: '{hours} Std. {minutes} Min.', hours: '{hours} Std.', minutes: '{minutes} Min.',
@@ -132,7 +132,7 @@
       journeySummary: 'Abfahrt {depart} · Ankunft {arrival} · {changes}',
       changes: '{count} Umstieg', changesPlural: '{count} Umstiege',
       rideLeg: '{duration} · {stops}', walkLeg: 'Zu Fuß {duration}', platform: 'Steig {platform}',
-      openScotty: 'In ÖBB Scotty öffnen', connectionError: 'Verbindungsfehler',
+      openScotty: 'In ÖBB Scotty öffnen', openVao: 'Im VAO-Routenplaner öffnen', connectionError: 'Verbindungsfehler',
       error: 'Fehler: {message}', workerError: 'Worker-Fehler: {message}', unknownError: 'unbekannter Fehler',
       responseError: 'Antwort des Workers konnte nicht gelesen werden.'
     }
@@ -179,7 +179,7 @@
     drawer: document.getElementById('settings-drawer'), drawerClose: document.getElementById('drawer-close'),
     panelToggle: document.getElementById('panel-toggle'), timeControls: document.getElementById('time-controls'),
     timeSection: document.getElementById('time-section'), aboutButton: document.getElementById('about-button'),
-    language: document.getElementById('language'),
+    language: document.getElementById('language'), languageToggle: document.getElementById('language-toggle'),
     theme: document.getElementById('theme'), from: document.getElementById('from'),
     locate: document.getElementById('locate-button'), suggestions: document.getElementById('suggestions'),
     date: document.getElementById('date'), depart: document.getElementById('depart'),
@@ -1566,8 +1566,19 @@
     const iso = addDays(state.meta.date_start, state.lastQuery.day);
     const [year, month, day] = iso.split('-');
     const date = `${day}.${month}.${year}`;
-    // Name plus coordinates: by name alone Scotty picks the wrong stop for
-    // some stations ("Wien Hauptbahnhof" became "Meidling (Wien)").
+    const when = `&date=${encodeURIComponent(date)}&time=${formatClock(firstRide.dep - 12)}&timeSel=depart`;
+    // Phones: the OeBB Scotty app takes over every fahrplan.oebb.at link and
+    // opens without the trip, so link to the national planner VAO instead.
+    // VAO needs plain names; with coordinates it returned a later train.
+    if (isPhone()) {
+      return {
+        label: t('openVao'),
+        url: 'https://routenplaner.verkehrsauskunft.at/webapp/?start=1' +
+          `&S=${encodeURIComponent(firstRide.fromName)}&Z=${encodeURIComponent(lastRide.toName)}` + when
+      };
+    }
+    // Scotty: name plus coordinates. By name alone it picks the wrong stop
+    // for some stations ("Wien Hauptbahnhof" became "Meidling (Wien)").
     const place = (name, point) => point
       ? encodeURIComponent(`A=1@O=${name}@X=${Math.round(point[1] * 1e6)}@Y=${Math.round(point[0] * 1e6)}@`)
       : null;
@@ -1575,10 +1586,20 @@
     const toPath = lastRide.path || [];
     const fromId = place(firstRide.fromName, fromPath[0]);
     const toId = place(lastRide.toName, toPath[toPath.length - 1]);
-    return 'https://fahrplan.oebb.at/webapp/?start=1' +
-      (fromId ? `&SID=${fromId}` : `&S=${encodeURIComponent(firstRide.fromName)}`) +
-      (toId ? `&ZID=${toId}` : `&Z=${encodeURIComponent(lastRide.toName)}`) +
-      `&date=${encodeURIComponent(date)}&time=${formatClock(firstRide.dep - 12)}&timeSel=depart`;
+    return {
+      label: t('openScotty'),
+      url: 'https://fahrplan.oebb.at/webapp/?start=1' +
+        (fromId ? `&SID=${fromId}` : `&S=${encodeURIComponent(firstRide.fromName)}`) +
+        (toId ? `&ZID=${toId}` : `&Z=${encodeURIComponent(lastRide.toName)}`) + when
+    };
+  }
+
+  function isPhone() {
+    const data = navigator.userAgentData;
+    if (data && data.mobile) return true;
+    // Tablets count too: the app can be installed there. iPadOS reports a Mac.
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   }
 
   function drawJourney(legs, pending) {
@@ -1634,14 +1655,14 @@
     });
     ui.connectionBody.appendChild(summary);
     appendTimeline(ui.connectionBody, legs);
-    const url = scottyURL(legs);
-    if (url) {
+    const planner = scottyURL(legs);
+    if (planner) {
       const link = document.createElement('a');
       link.className = 'scotty-link';
-      link.href = url;
+      link.href = planner.url;
       link.target = '_blank';
       link.rel = 'noopener';
-      link.textContent = t('openScotty');
+      link.textContent = planner.label;
       ui.connectionBody.appendChild(link);
     }
     drawJourney(legs, pending);
@@ -1880,9 +1901,23 @@
   ui.introX.addEventListener('click', closeIntro);
   ui.intro.addEventListener('close', () => storageSet('isochrone-intro-seen', '1'));
 
+  function syncLanguageControls() {
+    ui.language.value = language;
+    ui.languageToggle.querySelectorAll('button').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.lang === language));
+    });
+  }
+
+  ui.languageToggle.addEventListener('click', event => {
+    const button = event.target.closest('button[data-lang]');
+    if (!button || button.dataset.lang === language) return;
+    ui.language.value = button.dataset.lang;
+    ui.language.dispatchEvent(new Event('change'));
+  });
   ui.language.addEventListener('change', () => {
     language = ui.language.value;
     storageSet('isochrone-language', language);
+    syncLanguageControls();
     applyTranslations();
     updateDurationLabels();
     updateTimeline();
@@ -1965,7 +2000,7 @@
   moveTimeControls();
   setOptionsOpen(false);
   applyTranslations();
-  ui.language.value = language;
+  syncLanguageControls();
   const initialTheme = params.get('theme') || storageGet('isochrone-theme') || 'system';
   setTheme(initialTheme, false);
   applyInitialControls();
