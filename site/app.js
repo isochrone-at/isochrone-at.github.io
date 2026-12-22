@@ -1566,8 +1566,18 @@
     const iso = addDays(state.meta.date_start, state.lastQuery.day);
     const [year, month, day] = iso.split('-');
     const date = `${day}.${month}.${year}`;
+    // Name plus coordinates: by name alone Scotty picks the wrong stop for
+    // some stations ("Wien Hauptbahnhof" became "Meidling (Wien)").
+    const place = (name, point) => point
+      ? encodeURIComponent(`A=1@O=${name}@X=${Math.round(point[1] * 1e6)}@Y=${Math.round(point[0] * 1e6)}@`)
+      : null;
+    const fromPath = firstRide.path || [];
+    const toPath = lastRide.path || [];
+    const fromId = place(firstRide.fromName, fromPath[0]);
+    const toId = place(lastRide.toName, toPath[toPath.length - 1]);
     return 'https://fahrplan.oebb.at/webapp/?start=1' +
-      `&S=${encodeURIComponent(firstRide.fromName)}&Z=${encodeURIComponent(lastRide.toName)}` +
+      (fromId ? `&SID=${fromId}` : `&S=${encodeURIComponent(firstRide.fromName)}`) +
+      (toId ? `&ZID=${toId}` : `&Z=${encodeURIComponent(lastRide.toName)}`) +
       `&date=${encodeURIComponent(date)}&time=${formatClock(firstRide.dep - 12)}&timeSel=depart`;
   }
 
