@@ -57,7 +57,7 @@
       introExploreTitle: 'Explore', introExplore: 'Hover over the map to preview a connection and click to pin it.',
       exploreMap: 'Explore the map', timetableLoading: 'Timetable loading…',
       timetableRange: 'Timetable dates: {start} to {end}',
-      estimateNote: 'Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart. Abroad, local transport is included for a strip along the border (Bavaria, South Tyrol, Czechia, the Bratislava region, eastern Switzerland, Liechtenstein); farther away only railway stations appear. Bavarian data covers about one month ahead.',
+      estimateNote: 'Times are from stop to stop on the planned timetable. Walking is only counted for changes between stops up to 400 m apart. Abroad, local transport is included for a strip along the border (Bavaria, South Tyrol, Czechia, the Bratislava region); farther away only railway stations appear. Bavarian data covers about one month ahead.',
       startPoint: 'Start point', destination: 'Destination', chooseOrigin: 'Choose an origin to begin.',
       computing: 'Computing…', resultStatus: '{elapsed} · {count} stations reached',
       hoursMinutes: '{hours} h {minutes} min', hours: '{hours} h', minutes: '{minutes} min',
@@ -116,7 +116,7 @@
       introExploreTitle: 'Entdecken', introExplore: 'Bewege den Zeiger über die Karte für eine Vorschau und klicke, um sie anzuheften.',
       exploreMap: 'Karte entdecken', timetableLoading: 'Fahrplan wird geladen…',
       timetableRange: 'Fahrplandaten: {start} bis {end}',
-      estimateNote: 'Zeiten gelten von Haltestelle zu Haltestelle laut Planfahrplan. Fußwege zählen nur beim Umsteigen zwischen Haltestellen bis 400 m Abstand. Im Ausland ist der Nahverkehr in einem Streifen entlang der Grenze enthalten (Bayern, Südtirol, Tschechien, Region Bratislava, Ostschweiz, Liechtenstein); weiter entfernt erscheinen nur Bahnhöfe. Die bayerischen Daten reichen etwa einen Monat voraus.',
+      estimateNote: 'Zeiten gelten von Haltestelle zu Haltestelle laut Planfahrplan. Fußwege zählen nur beim Umsteigen zwischen Haltestellen bis 400 m Abstand. Im Ausland ist der Nahverkehr in einem Streifen entlang der Grenze enthalten (Bayern, Südtirol, Tschechien, Region Bratislava); weiter entfernt erscheinen nur Bahnhöfe. Die bayerischen Daten reichen etwa einen Monat voraus.',
       startPoint: 'Startpunkt', destination: 'Ziel', chooseOrigin: 'Wähle einen Startpunkt.',
       computing: 'Wird berechnet…', resultStatus: '{elapsed} · {count} Stationen erreicht',
       hoursMinutes: '{hours} Std. {minutes} Min.', hours: '{hours} Std.', minutes: '{minutes} Min.',
@@ -179,7 +179,7 @@
     drawer: document.getElementById('settings-drawer'), drawerClose: document.getElementById('drawer-close'),
     panelToggle: document.getElementById('panel-toggle'), timeControls: document.getElementById('time-controls'),
     timeSection: document.getElementById('time-section'), aboutButton: document.getElementById('about-button'),
-    language: document.getElementById('language'), languageToggle: document.getElementById('language-toggle'),
+    language: document.getElementById('language'),
     theme: document.getElementById('theme'), from: document.getElementById('from'),
     locate: document.getElementById('locate-button'), suggestions: document.getElementById('suggestions'),
     date: document.getElementById('date'), depart: document.getElementById('depart'),
@@ -1901,23 +1901,9 @@
   ui.introX.addEventListener('click', closeIntro);
   ui.intro.addEventListener('close', () => storageSet('isochrone-intro-seen', '1'));
 
-  function syncLanguageControls() {
-    ui.language.value = language;
-    ui.languageToggle.querySelectorAll('button').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.lang === language));
-    });
-  }
-
-  ui.languageToggle.addEventListener('click', event => {
-    const button = event.target.closest('button[data-lang]');
-    if (!button || button.dataset.lang === language) return;
-    ui.language.value = button.dataset.lang;
-    ui.language.dispatchEvent(new Event('change'));
-  });
   ui.language.addEventListener('change', () => {
     language = ui.language.value;
     storageSet('isochrone-language', language);
-    syncLanguageControls();
     applyTranslations();
     updateDurationLabels();
     updateTimeline();
@@ -2000,7 +1986,7 @@
   moveTimeControls();
   setOptionsOpen(false);
   applyTranslations();
-  syncLanguageControls();
+  ui.language.value = language;
   const initialTheme = params.get('theme') || storageGet('isochrone-theme') || 'system';
   setTheme(initialTheme, false);
   applyInitialControls();
