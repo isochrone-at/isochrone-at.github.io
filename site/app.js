@@ -46,7 +46,7 @@
       threeVehicles: '3 vehicles', fourVehicles: '4 vehicles', fiveVehicles: '5+ vehicles',
       activeOnly: 'Active date only', compareOnly: 'Compare date only',
       diffMinus60: '−60 min', diffMinus30: '−30 min', diffPlus30: '+30 min', diffPlus60: '+60 min',
-      mapHint: 'Drag the pin to change the start · click the map to see the connection',
+      mapOnly: 'Map only', mapHint: 'Drag the pin to change the start · click the map to see the connection',
       connection: 'Connection', preview: 'Preview', findingConnection: 'Finding connection…',
       closeConnection: 'Close connection', mapLegend: 'Map legend',
       dataCredit: 'Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at',
@@ -105,7 +105,7 @@
       threeVehicles: '3 Fahrzeuge', fourVehicles: '4 Fahrzeuge', fiveVehicles: '5+ Fahrzeuge',
       activeOnly: 'Nur aktives Datum', compareOnly: 'Nur Vergleichsdatum',
       diffMinus60: '−60 Min.', diffMinus30: '−30 Min.', diffPlus30: '+30 Min.', diffPlus60: '+60 Min.',
-      mapHint: 'Pin verschieben, um den Start zu ändern · Karte anklicken, um die Verbindung zu sehen',
+      mapOnly: 'Nur Karte', mapHint: 'Pin verschieben, um den Start zu ändern · Karte anklicken, um die Verbindung zu sehen',
       connection: 'Verbindung', preview: 'Vorschau', findingConnection: 'Verbindung wird gesucht…',
       closeConnection: 'Verbindung schließen', mapLegend: 'Kartenlegende',
       dataCredit: 'Data source: Mobilitätsverbünde Österreich OG - data.mobilitaetsverbuende.at',
@@ -1932,6 +1932,25 @@
     syncURL();
   });
   ui.theme.addEventListener('change', () => setTheme(ui.theme.value));
+
+  // Map-only view: hide the panels, keep the colour scale and the credits.
+  const mapOnlyToggle = document.getElementById('map-only-toggle');
+  mapOnlyToggle.addEventListener('click', () => {
+    const on = !document.body.classList.contains('map-only');
+    if (on) setOptionsOpen(false);
+    document.body.classList.toggle('map-only', on);
+    mapOnlyToggle.setAttribute('aria-pressed', String(on));
+  });
+
+  // The credits line wraps on narrow screens; panels sit above its real height.
+  function trackHeight(element, property) {
+    const update = () => document.documentElement.style.setProperty(property, `${element.offsetHeight}px`);
+    update();
+    if (window.ResizeObserver) new ResizeObserver(update).observe(element);
+    else window.addEventListener('resize', update);
+  }
+  trackHeight(document.getElementById('map-credits'), '--credits-h');
+  trackHeight(document.getElementById('time-dock'), '--dock-h');
   const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
   if (themeMedia.addEventListener) themeMedia.addEventListener('change', () => {
     if (ui.theme.value === 'system') setTheme('system', false);

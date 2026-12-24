@@ -301,6 +301,16 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 
 .map-credits { position: absolute; z-index: 1400; right: 0; bottom: 0; left: 0; padding: 4px 7px; color: var(--ink); background: var(--veil); font-size: 11px; line-height: 1.45; }
 .map-credits a { color: var(--ink); }
+.map-only-button { position: absolute; z-index: 1000; top: 156px; right: 12px; display: grid; width: 30px; height: 30px; padding: 0; place-items: center; border: 1px solid var(--border-soft); border-radius: 4px; color: var(--ink); background: var(--panel); box-shadow: 0 2px 10px var(--shadow-soft); cursor: pointer; }
+.map-only-button:hover { color: var(--accent); }
+.map-only-button .icon-collapse, .map-only .map-only-button .icon-expand { display: none; }
+.map-only .map-only-button .icon-collapse { display: block; }
+.options-open .map-only-button { right: 354px; }
+.map-only #top-bar, .map-only #time-dock, .map-only #map-hint, .map-only #settings-drawer { display: none !important; }
+.map-only .leaflet-top.leaflet-right .leaflet-control-zoom { margin-top: 12px; margin-right: 12px; }
+.map-only .map-only-button { top: 84px; right: 12px; }
+.map-only .legend { bottom: calc(var(--credits-h, 24px) + 8px); }
+.map-only .connection-card { top: 12px; max-height: calc(100dvh - 120px); }
 .cell-tooltip { position: absolute; z-index: 950; max-width: 250px; padding: 5px 8px; pointer-events: none; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); background: var(--panel); box-shadow: 0 1px 5px var(--shadow); font-size: 12px; white-space: nowrap; }
 .loading { position: absolute; z-index: 1450; top: 50%; left: 50%; width: 320px; max-width: calc(100% - 32px); padding: 14px; transform: translate(-50%, -50%); }
 .loading progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
@@ -376,19 +386,23 @@ fieldset { min-width: 0; padding: 0; border: 0; }
   .time-controls .three-fields { grid-template-columns: 1.2fr 0.9fr 0.65fr; gap: 8px; }
   #settings-drawer .time-controls .field { margin-top: 10px; }
   #settings-drawer .time-controls .optimize-field { margin-top: 12px !important; width: auto; }
-  #time-dock { right: 8px; bottom: 26px; left: 8px; height: auto; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 12px; }
+  #time-dock { right: 8px; bottom: calc(var(--credits-h, 22px) + 4px); left: 8px; height: auto; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 12px; }
   .timeline-field { width: 100%; flex: none; }
   .duration-column { width: 100%; }
   .status { margin-top: 0; }
-  .legend { right: 8px; bottom: 224px; left: 8px; width: auto; padding: 8px 10px; }
+  .legend { right: 8px; bottom: calc(var(--credits-h, 22px) + var(--dock-h, 190px) + 10px); left: 8px; width: auto; padding: 8px 10px; }
   .rides-legend { grid-template-columns: repeat(3, 1fr); }
   .legend-scale { font-size: 8px; }
   .options-open #legend, .connection-open #legend { display: none; }
-  .connection-card { top: auto; right: 8px; bottom: 26px; left: 8px; width: auto; max-width: none; max-height: 60dvh; padding: 13px; }
+  .connection-card { top: auto; right: 8px; bottom: calc(var(--credits-h, 22px) + 4px); left: 8px; width: auto; max-width: none; max-height: 60dvh; padding: 13px; }
   .map-hint { top: 70px; max-width: calc(100% - 24px); }
   .map-credits { font-size: 10px; }
   .leaflet-top.leaflet-right .leaflet-control-zoom { margin-top: 70px; margin-right: 8px; }
-  .options-open .leaflet-control-zoom { visibility: hidden; }
+  .options-open .leaflet-control-zoom, .options-open .map-only-button { visibility: hidden; }
+  .map-only-button { top: 142px; right: 8px; }
+  .map-only .leaflet-top.leaflet-right .leaflet-control-zoom { margin-top: 8px; margin-right: 8px; }
+  .map-only .map-only-button { top: 80px; right: 8px; }
+  .map-only .connection-card { top: auto; max-height: 60dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {
